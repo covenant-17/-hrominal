@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import { TERMINAL_ICON_IDS } from './terminalIcons';
 
 const COLORS = [
   'terminal.ansiRed',
@@ -9,7 +10,7 @@ const COLORS = [
   'terminal.ansiCyan',
 ];
 
-const ICONS = [
+const LEGACY_ICON_IDS = [
   'terminal',
   'bug',
   'beaker',
@@ -26,9 +27,16 @@ const ICONS = [
   'wand',
   'compass',
   'cloud',
-];
+] as const;
 
-function pickRandom<T>(all: T[], used: Set<T>): T {
+function getAvailableIconIds(): readonly string[] {
+  const [major, minor] = vscode.version.split('.').map(Number);
+  return major > 1 || (major === 1 && minor >= 133)
+    ? TERMINAL_ICON_IDS
+    : LEGACY_ICON_IDS;
+}
+
+function pickRandom<T>(all: readonly T[], used: Set<T>): T {
   const available = all.filter(item => !used.has(item));
   const pool = available.length > 0 ? available : all;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -55,7 +63,7 @@ function createColoredTerminal(location?: vscode.TerminalLocation): void {
   const { colors: usedColors, icons: usedIcons } = getUsedFromTerminals();
 
   const colorId = pickRandom(COLORS, usedColors);
-  const iconId = pickRandom(ICONS, usedIcons);
+  const iconId = pickRandom(getAvailableIconIds(), usedIcons);
 
   const terminal = vscode.window.createTerminal({
     color: new vscode.ThemeColor(colorId),
